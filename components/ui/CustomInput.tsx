@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { theme } from '../../constants/theme';
+import { useAppTheme } from '../../contexts/ThemeContext';
 
 type Props = {
   label: string;
@@ -28,10 +28,13 @@ export default function CustomInput({
   icon,
   isPassword = false,
 }: Props) {
+  const { theme } = useAppTheme();
+  const styles = criarStyles(theme);
+
   const [hidden, setHidden] = useState(secureTextEntry);
 
   function togglePassword() {
-    setHidden(prev => !prev);
+    setHidden((prev) => !prev);
   }
 
   return (
@@ -39,7 +42,12 @@ export default function CustomInput({
       <Text style={styles.label}>{label}</Text>
 
       <View style={styles.inputRow}>
-        <Feather name={icon} size={20} color={theme.colors.accent} style={styles.leftIcon} />
+        <Feather
+          name={icon}
+          size={20}
+          color={theme.colors.accent}
+          style={styles.leftIcon}
+        />
 
         <TextInput
           style={styles.input}
@@ -66,42 +74,44 @@ export default function CustomInput({
   );
 }
 
-const styles = StyleSheet.create({
-  wrapper: {
-    marginBottom: 18,
-  },
+function criarStyles(theme: any) {
+  return StyleSheet.create({
+    wrapper: {
+      marginBottom: 18,
+    },
 
-  label: {
-    color: theme.colors.text,
-    fontSize: 14,
-    fontWeight: '800',
-    marginBottom: 8,
-  },
+    label: {
+      color: theme.colors.text,
+      fontSize: 14,
+      fontWeight: '800',
+      marginBottom: 8,
+    },
 
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
+    inputRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
 
-  leftIcon: {
-    marginRight: 10,
-  },
+    leftIcon: {
+      marginRight: 10,
+    },
 
-  input: {
-    flex: 1,
-    color: theme.colors.textSoft,
-    fontSize: 15,
-  },
+    input: {
+      flex: 1,
+      color: theme.colors.textSoft,
+      fontSize: 15,
+    },
 
-  eyeButton: {
-    marginLeft: 10,
-    padding: 4,
-  },
+    eyeButton: {
+      marginLeft: 10,
+      padding: 4,
+    },
 
-  line: {
-    height: 2,
-    borderRadius: 999,
-    backgroundColor: theme.colors.line,
-    marginTop: 6,
-  },
-});
+    line: {
+      height: 2,
+      borderRadius: 999,
+      backgroundColor: theme.colors.line,
+      marginTop: 6,
+    },
+  });
+}

@@ -12,16 +12,19 @@ import {
   Linking,
   Platform,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import CustomInput from '../../components/ui/CustomInput';
 import PrimaryButton from '../../components/ui/PrimaryButton';
-import { theme } from '../../constants/theme';
+import { useAppTheme } from '../../contexts/ThemeContext';
 
-import { apiFetch,BASE_URL, API_ROUTES } from '../../services/api';
+import { apiFetch, BASE_URL, API_ROUTES } from '../../services/api';
 
 export default function Cadastro() {
+  const { theme, modoClaro } = useAppTheme();
+  const styles = criarStyles(theme, modoClaro);
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
@@ -32,6 +35,8 @@ export default function Cadastro() {
   const [erroSenha, setErroSenha] = useState('');
   const [erroConfirmarSenha, setErroConfirmarSenha] = useState('');
   const [erroCadastro, setErroCadastro] = useState('');
+
+  const [carregandoCadastro, setCarregandoCadastro] = useState(false);
 
   const emailLimpo = email.trim().toLowerCase();
 
@@ -140,21 +145,25 @@ export default function Cadastro() {
   }, []);
 
   const continuarComGoogle = async () => {
-  try {
-    await Linking.openURL(
-      `${BASE_URL}${API_ROUTES.GOOGLE.LOGIN}`
-    );
-  } catch (error) {
-    Alert.alert('Erro', 'Erro ao abrir cadastro com Google.');
-  }
-};
+    try {
+      await Linking.openURL(
+        `${BASE_URL}${API_ROUTES.GOOGLE.LOGIN}`
+      );
+    } catch (error) {
+      Alert.alert('Erro', 'Erro ao abrir cadastro com Google.');
+    }
+  };
 
   const handleCadastro = async () => {
+    if (carregandoCadastro) return;
+
     const camposValidos = validarCampos();
 
     if (!camposValidos) return;
 
     try {
+      setCarregandoCadastro(true);
+
       await apiFetch(API_ROUTES.USUARIO.REGISTRAR, {
         method: 'POST',
         body: JSON.stringify({
@@ -178,6 +187,8 @@ export default function Cadastro() {
       setErroCadastro(
         typeof mensagem === 'string' ? mensagem : JSON.stringify(mensagem)
       );
+    } finally {
+      setCarregandoCadastro(false);
     }
   };
 
@@ -320,7 +331,24 @@ export default function Cadastro() {
             </TouchableOpacity>
           </View>
 
-          <PrimaryButton title="Cadastrar" onPress={handleCadastro} />
+          <TouchableOpacity
+            style={[
+              styles.loadingButton,
+              carregandoCadastro && styles.loadingButtonDisabled,
+            ]}
+            onPress={handleCadastro}
+            disabled={carregandoCadastro}
+            activeOpacity={0.85}
+          >
+            {carregandoCadastro ? (
+              <View style={styles.loadingButtonContent}>
+                <ActivityIndicator size="small" color="#103221" />
+                <Text style={styles.loadingButtonText}>Cadastrando...</Text>
+              </View>
+            ) : (
+              <Text style={styles.loadingButtonText}>Cadastrar</Text>
+            )}
+          </TouchableOpacity>
 
           <View style={styles.dividerArea}>
             <View style={styles.divider} />
@@ -343,191 +371,255 @@ export default function Cadastro() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  container: { flex: 1 },
+function criarStyles(theme: any, modoClaro: boolean) {
+  return StyleSheet.create({
+    safe: {
+      flex: 1,
+      backgroundColor: theme.colors.backgroundBottom,
+    },
 
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'flex-start',
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 20,
-  },
+    container: {
+      flex: 1,
+    },
 
-  topArea: {
-    alignItems: 'center',
-    marginBottom: 10,
-  },
+    scrollContent: {
+      flexGrow: 1,
+      justifyContent: 'flex-start',
+      paddingHorizontal: 20,
+      paddingTop: 10,
+      paddingBottom: 20,
+    },
 
-  logo: {
-    width: 110,
-    height: 110,
-    marginTop: 0,
-    transform: [{ translateY: 20 }],
-  },
+    topArea: {
+      alignItems: 'center',
+      marginBottom: 10,
+    },
 
-  brandText: {
-    fontSize: 30,
-    fontWeight: '900',
-  },
+    logo: {
+      width: 110,
+      height: 110,
+      marginTop: 0,
+      transform: [{ translateY: 20 }],
+    },
 
-  brandWhite: { color: theme.colors.brandWhite },
-  brandGreen: { color: theme.colors.brandGreen },
+    brandText: {
+      fontSize: 30,
+      fontWeight: '900',
+    },
 
-  brandGlowLine: {
-    width: 140,
-    height: 5,
-    borderRadius: 999,
-    backgroundColor: 'rgba(90,255,120,0.25)',
-    marginTop: 6,
-  },
+    brandWhite: {
+      color: theme.colors.brandWhite,
+    },
 
-  card: {
-    backgroundColor: theme.colors.card,
-    borderRadius: 30,
-    borderWidth: 1,
-    borderColor: theme.colors.cardBorder,
-    padding: 24,
-    marginTop: 10,
-  },
+    brandGreen: {
+      color: theme.colors.brandGreen,
+    },
 
-  title: {
-    color: theme.colors.text,
-    fontSize: 30,
-    fontWeight: '900',
-  },
+    brandGlowLine: {
+      width: 140,
+      height: 5,
+      borderRadius: 999,
 
-  titleUnderline: {
-    width: 130,
-    height: 5,
-    borderRadius: 999,
-    backgroundColor: theme.colors.accent,
-    marginBottom: 20,
-    marginTop: 6,
-  },
+      backgroundColor: modoClaro
+        ? 'rgba(31,174,75,0.20)'
+        : 'rgba(90,255,120,0.25)',
 
-  link: {
-    color: theme.colors.textSoft,
-    fontSize: 12,
-    marginTop: 6,
-  },
+      marginTop: 6,
+    },
 
-  linkHighlight: {
-    color: theme.colors.accentStrong,
-    fontWeight: '800',
-  },
+    card: {
+      backgroundColor: theme.colors.card,
+      borderRadius: 30,
+      borderWidth: 1,
+      borderColor: theme.colors.cardBorder,
+      padding: 24,
+      marginTop: 10,
+    },
 
-  erroTexto: {
-    color: '#F87171',
-    fontSize: 12,
-    fontWeight: '700',
-    marginTop: -4,
-    marginBottom: 8,
-  },
+    title: {
+      color: theme.colors.text,
+      fontSize: 30,
+      fontWeight: '900',
+    },
 
-  erroBox: {
-    color: '#F87171',
-    fontSize: 12,
-    fontWeight: '800',
-    backgroundColor: 'rgba(248,113,113,0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(248,113,113,0.35)',
-    padding: 10,
-    borderRadius: 12,
-    marginTop: 8,
-    marginBottom: 8,
-  },
+    titleUnderline: {
+      width: 130,
+      height: 5,
+      borderRadius: 999,
+      backgroundColor: theme.colors.accent,
+      marginBottom: 20,
+      marginTop: 6,
+    },
 
-  emailRule: {
-    fontSize: 11,
-    fontWeight: '700',
-    marginTop: -6,
-    marginBottom: 8,
-  },
+    link: {
+      color: theme.colors.textSoft,
+      fontSize: 12,
+      marginTop: 6,
+    },
 
-  passwordBox: {
-    marginTop: -4,
-    marginBottom: 10,
-    padding: 10,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-  },
+    linkHighlight: {
+      color: theme.colors.accentStrong,
+      fontWeight: '800',
+    },
 
-  passwordTitle: {
-    color: theme.colors.textSoft,
-    fontSize: 12,
-    fontWeight: '800',
-    marginBottom: 6,
-  },
+    erroTexto: {
+      color: '#F87171',
+      fontSize: 12,
+      fontWeight: '700',
+      marginTop: -4,
+      marginBottom: 8,
+    },
 
-  passwordRule: {
-    fontSize: 11,
-    fontWeight: '700',
-    marginBottom: 3,
-  },
+    erroBox: {
+      color: '#F87171',
+      fontSize: 12,
+      fontWeight: '800',
+      backgroundColor: 'rgba(248,113,113,0.12)',
+      borderWidth: 1,
+      borderColor: 'rgba(248,113,113,0.35)',
+      padding: 10,
+      borderRadius: 12,
+      marginTop: 8,
+      marginBottom: 8,
+    },
 
-  passwordStatus: {
-    fontSize: 12,
-    fontWeight: '900',
-    marginTop: 6,
-  },
+    emailRule: {
+      fontSize: 11,
+      fontWeight: '700',
+      marginTop: -6,
+      marginBottom: 8,
+    },
 
-  ruleOk: {
-    color: '#4ADE80',
-  },
+    passwordBox: {
+      marginTop: -4,
+      marginBottom: 10,
+      padding: 10,
+      borderRadius: 12,
 
-  ruleError: {
-    color: '#F87171',
-  },
+      backgroundColor: modoClaro
+        ? 'rgba(16,50,33,0.05)'
+        : 'rgba(255,255,255,0.05)',
 
-  dividerArea: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: 16,
-  },
+      borderWidth: 1,
 
-  divider: {
-    flex: 1,
-    height: 1,
-    backgroundColor: 'rgba(255,255,255,0.25)',
-  },
+      borderColor: modoClaro
+        ? 'rgba(16,50,33,0.08)'
+        : 'rgba(255,255,255,0.08)',
+    },
 
-  dividerText: {
-    color: theme.colors.textSoft,
-    marginHorizontal: 12,
-    fontWeight: '700',
-  },
+    passwordTitle: {
+      color: theme.colors.textSoft,
+      fontSize: 12,
+      fontWeight: '800',
+      marginBottom: 6,
+    },
 
-  googleButton: {
-    height: 52,
-    borderRadius: 100,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#DADCE0',
-    justifyContent: 'center',
-    marginTop: 12,
-  },
+    passwordRule: {
+      fontSize: 11,
+      fontWeight: '700',
+      marginBottom: 3,
+    },
 
-  googleIcon: {
-    width: 46,
-    height: 46,
-    resizeMode: 'contain',
-    marginRight: -10,
-  },
+    passwordStatus: {
+      fontSize: 12,
+      fontWeight: '900',
+      marginTop: 6,
+    },
 
-  googleContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-  },
+    ruleOk: {
+      color: '#4ADE80',
+    },
 
-  googleButtonText: {
-    color: '#3C4043',
-    fontSize: 15,
-    fontWeight: '500',
-  },
-});
+    ruleError: {
+      color: '#F87171',
+    },
+
+    loadingButton: {
+      height: 58,
+      borderRadius: 100,
+      backgroundColor: theme.colors.accent,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: 12,
+    },
+
+    loadingButtonDisabled: {
+      opacity: 0.85,
+    },
+
+    loadingButtonContent: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 10,
+    },
+
+    loadingButtonText: {
+      color: theme.colors.buttonText,
+      fontSize: 17,
+      fontWeight: '900',
+    },
+
+    dividerArea: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginVertical: 16,
+    },
+
+    divider: {
+      flex: 1,
+      height: 1,
+
+      backgroundColor: modoClaro
+        ? 'rgba(16,50,33,0.12)'
+        : 'rgba(255,255,255,0.25)',
+    },
+
+    dividerText: {
+      color: theme.colors.textSoft,
+      marginHorizontal: 12,
+      fontWeight: '700',
+    },
+
+    googleButton: {
+      height: 52,
+      borderRadius: 100,
+
+      backgroundColor: modoClaro
+        ? '#FFFFFF'
+        : 'rgba(255,255,255,0.08)',
+
+      borderWidth: 1,
+
+      borderColor: modoClaro
+        ? '#DADCE0'
+        : theme.colors.cardBorder,
+
+      justifyContent: 'center',
+      marginTop: 12,
+    },
+
+    googleIcon: {
+      width: 46,
+      height: 46,
+      resizeMode: 'contain',
+      marginRight: -10,
+    },
+
+    googleContent: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 10,
+    },
+
+    googleButtonText: {
+      color: modoClaro
+        ? '#3C4043'
+        : theme.colors.text,
+
+      fontSize: 15,
+      fontWeight: '500',
+    },
+  });
+}

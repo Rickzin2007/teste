@@ -15,8 +15,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { useRouter } from 'expo-router';
-import { API_ROUTES,apiFetch } from '../../services/api';
-import { theme } from '../../constants/theme';
+import { API_ROUTES, apiFetch } from '../../services/api';
+import { useAppTheme } from '../../contexts/ThemeContext';
 
 type ArquivoSelecionado = {
   name: string;
@@ -54,6 +54,8 @@ type Usuario = {
 
 export default function DocumentosScreen() {
   const router = useRouter();
+  const { theme, modoClaro } = useAppTheme();
+  const styles = criarStyles(theme, modoClaro);
 
   const [menuAberto, setMenuAberto] = useState(false);
   const [usuario, setUsuario] = useState<Usuario | null>(null);
@@ -63,6 +65,7 @@ export default function DocumentosScreen() {
   const [resumo, setResumo] = useState<ResumoUsuario | null>(null);
   const [convertendo, setConvertendo] = useState<string | null>(null);
   const [jaConvertidos, setJaConvertidos] = useState<Set<string>>(new Set());
+  const [mensagemSucesso, setMensagemSucesso] = useState(false);
 
   useEffect(() => {
     carregarUsuario();
@@ -171,7 +174,11 @@ export default function DocumentosScreen() {
       setJaConvertidos(novosConvertidos);
       await salvarConvertidos(idUsuario, novosConvertidos);
 
-      Alert.alert('Sucesso', 'Consumo registrado com sucesso!');
+      setMensagemSucesso(true);
+
+      setTimeout(() => {
+        setMensagemSucesso(false);
+      }, 2200);
     } catch (error: any) {
       // Se o backend retornar 400, o consumo desse mês já existe no banco.
       // Marcamos localmente como convertido para o botão sumir e não confundir o usuário.
@@ -403,6 +410,29 @@ export default function DocumentosScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      {mensagemSucesso && (
+        <View style={styles.successToast}>
+          <View style={styles.successToastIcon}>
+            <Feather name="check" size={22} color="#103221" />
+          </View>
+
+          <View style={styles.successToastTextWrap}>
+            <Text style={styles.successToastTitle}>
+              Consumo salvo com sucesso!
+            </Text>
+            <Text style={styles.successToastSubtitle}>
+              O documento foi registrado na tela de consumos.
+            </Text>
+          </View>
+
+          <MaterialCommunityIcons
+            name="file-check-outline"
+            size={28}
+            color="rgba(16,50,33,0.35)"
+          />
+        </View>
+      )}
+
       <LinearGradient
         colors={[
           theme.colors.backgroundTop,
@@ -421,7 +451,7 @@ export default function DocumentosScreen() {
                 <MaterialCommunityIcons
                   name="file-document-outline"
                   size={22}
-                  color="#8CFF8A"
+                  color={theme.colors.accent}
                 />
               </View>
 
@@ -435,7 +465,7 @@ export default function DocumentosScreen() {
               style={styles.menuButton}
               onPress={() => setMenuAberto(true)}
             >
-              <Feather name="menu" size={24} color="#FFFFFF" />
+              <Feather name="menu" size={24} color={theme.colors.text} />
             </TouchableOpacity>
           </View>
 
@@ -447,7 +477,7 @@ export default function DocumentosScreen() {
               </Text>
 
               <TouchableOpacity style={styles.uploadBox} onPress={escolherArquivo}>
-                <Feather name="upload-cloud" size={58} color="#7AF46C" />
+                <Feather name="upload-cloud" size={58} color={theme.colors.accent} />
                 <Text style={styles.uploadText}>
                   {arquivo ? arquivo.name : 'Selecionar arquivo'}
                 </Text>
@@ -459,7 +489,7 @@ export default function DocumentosScreen() {
                 disabled={carregando}
               >
                 {carregando ? (
-                  <ActivityIndicator color="#103221" />
+                  <ActivityIndicator color={theme.colors.buttonText} />
                 ) : (
                   <Text style={styles.submitButtonText}>Analisar documento</Text>
                 )}
@@ -472,7 +502,7 @@ export default function DocumentosScreen() {
                 <MaterialCommunityIcons
                   name="chart-box-outline"
                   size={22}
-                  color="#7AF46C"
+                  color={theme.colors.accent}
                 />
               </View>
 
@@ -483,7 +513,7 @@ export default function DocumentosScreen() {
             <View style={styles.analysisCard}>
               <View style={styles.analysisHeader}>
                 <Text style={styles.cardTitle}>Histórico de análises</Text>
-                <MaterialCommunityIcons name="history" size={22} color="#7AF46C" />
+                <MaterialCommunityIcons name="history" size={22} color={theme.colors.accent} />
               </View>
 
               {historico.length === 0 ? (
@@ -516,7 +546,7 @@ export default function DocumentosScreen() {
                           <Feather
                             name={item.oculto ? 'eye' : 'eye-off'}
                             size={18}
-                            color="#7AF46C"
+                            color={theme.colors.accent}
                           />
                         </TouchableOpacity>
                       </View>
@@ -580,7 +610,7 @@ export default function DocumentosScreen() {
 
                           {jaConvertidos.has(item.id) ? (
                             <View style={styles.convertedBadge}>
-                              <Feather name="check-circle" size={15} color="#7AF46C" />
+                              <Feather name="check-circle" size={15} color={theme.colors.accent} />
                               <Text style={styles.convertedBadgeText}>
                                 Já salvo no consumo
                               </Text>
@@ -592,10 +622,10 @@ export default function DocumentosScreen() {
                               disabled={convertendo === item.id}
                             >
                               {convertendo === item.id ? (
-                                <ActivityIndicator color="#103221" size="small" />
+                                <ActivityIndicator color={theme.colors.buttonText} size="small" />
                               ) : (
                                 <>
-                                  <Feather name="save" size={15} color="#103221" />
+                                  <Feather name="save" size={15} color={theme.colors.buttonText} />
                                   <Text style={styles.convertButtonText}>
                                     Salvar no consumo
                                   </Text>
@@ -618,7 +648,7 @@ export default function DocumentosScreen() {
             style={styles.navItem}
             onPress={() => router.push('/(tabs)/home')}
           >
-            <Ionicons name="home-outline" size={20} color="#C7D6CE" />
+            <Ionicons name="home-outline" size={20} color={theme.colors.textSoft} />
             <Text style={styles.navText}>Início</Text>
           </TouchableOpacity>
 
@@ -626,7 +656,7 @@ export default function DocumentosScreen() {
             style={styles.navItem}
             onPress={() => router.push('/consumo/analise-consumos')}
           >
-            <Ionicons name="bar-chart-outline" size={20} color="#C7D6CE" />
+            <Ionicons name="bar-chart-outline" size={20} color={theme.colors.textSoft} />
             <Text style={styles.navText}>Consumo</Text>
           </TouchableOpacity>
 
@@ -634,14 +664,14 @@ export default function DocumentosScreen() {
             style={styles.navCenterButton}
             onPress={() => router.push('/consumo/registro-consumo')}
           >
-            <Feather name="plus" size={26} color="#103221" />
+            <Feather name="plus" size={26} color={theme.colors.buttonText} />
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.navItem}
             onPress={() => router.push('/metas' as any)}
           >
-            <Feather name="target" size={20} color="#C7D6CE" />
+            <Feather name="target" size={20} color={theme.colors.textSoft} />
             <Text style={styles.navText}>Metas</Text>
           </TouchableOpacity>
 
@@ -649,7 +679,7 @@ export default function DocumentosScreen() {
             <MaterialCommunityIcons
               name="file-upload-outline"
               size={20}
-              color="#7AF46C"
+              color={theme.colors.accent}
             />
             <Text style={styles.navTextActive}>Arquivo</Text>
           </TouchableOpacity>
@@ -676,6 +706,9 @@ function MenuLateralPerfil({
   usuario: Usuario | null;
   router: ReturnType<typeof useRouter>;
 }) {
+  const { theme, modoClaro } = useAppTheme();
+  const styles = criarStyles(theme, modoClaro);
+
   async function sair() {
     await AsyncStorage.clear();
     router.replace('/(auth)/login');
@@ -697,17 +730,16 @@ function MenuLateralPerfil({
             {usuario?.fotoPerfil ? (
               <Image source={{ uri: usuario.fotoPerfil }} style={styles.menuAvatarImage} />
             ) : (
-              <MaterialCommunityIcons name="leaf" size={26} color="#8CFF8A" />
+              <MaterialCommunityIcons name="leaf" size={26} color={theme.colors.accent} />
             )}
           </View>
 
           <View style={styles.menuUserInfo}>
             <Text style={styles.menuNome}>{usuario?.nome || 'Usuário'}</Text>
-            <Text style={styles.menuEmail}>{usuario?.email || 'usuario@email.com'}</Text>
           </View>
 
           <TouchableOpacity onPress={fechar} style={styles.menuCloseButton}>
-            <Feather name="x" size={22} color="#FFFFFF" />
+            <Feather name="x" size={22} color={theme.colors.text} />
           </TouchableOpacity>
         </View>
 
@@ -718,7 +750,7 @@ function MenuLateralPerfil({
             router.push('/configuracoes' as any);
           }}
         >
-          <Feather name="settings" size={20} color="#C7D6CE" />
+          <Feather name="settings" size={20} color={theme.colors.textSoft} />
           <Text style={styles.menuItemText}>Configurações</Text>
         </TouchableOpacity>
 
@@ -733,7 +765,8 @@ function MenuLateralPerfil({
   );
 }
 
-const styles = StyleSheet.create({
+function criarStyles(theme: any, modoClaro: boolean) {
+  return StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: theme.colors.backgroundBottom,
@@ -760,21 +793,21 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: 'rgba(120,255,140,0.08)',
+    backgroundColor: modoClaro ? 'rgba(31,174,75,0.10)' : 'rgba(120,255,140,0.08)',
     borderWidth: 1,
-    borderColor: 'rgba(120,255,140,0.16)',
+    borderColor: theme.colors.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
   },
   headerBrand: {
-    color: '#E9F1EC',
+    color: theme.colors.text,
     fontSize: 15,
     fontWeight: '800',
     letterSpacing: 0.6,
   },
   headerTitle: {
-    color: '#7AF46C',
+    color: theme.colors.accent,
     fontSize: 14,
     marginTop: 2,
   },
@@ -782,35 +815,35 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: modoClaro ? '#FFFFFF' : 'rgba(255,255,255,0.05)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.colors.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
   mainCard: {
-    backgroundColor: 'rgba(7, 47, 40, 0.94)',
+    backgroundColor: theme.colors.card,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: 'rgba(120, 255, 140, 0.12)',
+    borderColor: theme.colors.cardBorder,
     padding: 14,
   },
   uploadCard: {
     borderRadius: 22,
-    backgroundColor: 'rgba(10, 54, 46, 0.92)',
+    backgroundColor: modoClaro ? '#FFFFFF' : 'rgba(10, 54, 46, 0.92)',
     borderWidth: 1,
-    borderColor: 'rgba(120,255,140,0.12)',
+    borderColor: theme.colors.cardBorder,
     padding: 16,
     marginBottom: 16,
   },
   cardTitle: {
-    color: '#F4FFF4',
+    color: theme.colors.text,
     fontSize: 18,
     fontWeight: '900',
     marginBottom: 6,
   },
   cardSubtitle: {
-    color: '#C7D6CE',
+    color: theme.colors.textSoft,
     fontSize: 13,
     lineHeight: 18,
     marginBottom: 14,
@@ -819,15 +852,15 @@ const styles = StyleSheet.create({
     height: 150,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(122,244,108,0.22)',
-    backgroundColor: 'rgba(0,0,0,0.16)',
+    borderColor: theme.colors.cardBorder,
+    backgroundColor: modoClaro ? 'rgba(16,50,33,0.04)' : 'rgba(0,0,0,0.16)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
     paddingHorizontal: 12,
   },
   uploadText: {
-    color: '#EAFEF0',
+    color: theme.colors.text,
     fontSize: 14,
     fontWeight: '800',
     marginTop: 10,
@@ -836,25 +869,25 @@ const styles = StyleSheet.create({
   submitButton: {
     height: 54,
     borderRadius: 18,
-    backgroundColor: '#7AF46C',
+    backgroundColor: theme.colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#7AF46C',
+    shadowColor: theme.colors.accent,
     shadowOpacity: 0.22,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
     elevation: 8,
   },
   submitButtonText: {
-    color: '#103221',
+    color: theme.colors.buttonText,
     fontSize: 16,
     fontWeight: '900',
   },
   analysisCard: {
     borderRadius: 22,
-    backgroundColor: 'rgba(10, 54, 46, 0.92)',
+    backgroundColor: modoClaro ? '#FFFFFF' : 'rgba(10, 54, 46, 0.92)',
     borderWidth: 1,
-    borderColor: 'rgba(120,255,140,0.12)',
+    borderColor: theme.colors.cardBorder,
     padding: 16,
     marginBottom: 16,
   },
@@ -866,16 +899,16 @@ const styles = StyleSheet.create({
   emptyResult: {
     minHeight: 160,
     borderRadius: 18,
-    backgroundColor: 'rgba(0,0,0,0.16)',
+    backgroundColor: modoClaro ? 'rgba(16,50,33,0.04)' : 'rgba(0,0,0,0.16)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.05)',
+    borderColor: theme.colors.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 18,
     marginTop: 10,
   },
   emptyText: {
-    color: '#C7D6CE',
+    color: theme.colors.textSoft,
     fontSize: 13,
     textAlign: 'center',
     lineHeight: 19,
@@ -887,44 +920,44 @@ const styles = StyleSheet.create({
   resultItem: {
     minHeight: 58,
     borderRadius: 14,
-    backgroundColor: 'rgba(0,0,0,0.16)',
+    backgroundColor: modoClaro ? 'rgba(16,50,33,0.04)' : 'rgba(0,0,0,0.16)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.05)',
+    borderColor: theme.colors.cardBorder,
     paddingHorizontal: 14,
     paddingVertical: 10,
     marginBottom: 10,
   },
   resultLabel: {
-    color: '#AFC2B8',
+    color: theme.colors.textSoft,
     fontSize: 12,
     fontWeight: '800',
     marginBottom: 4,
   },
   resultValue: {
-    color: '#7AF46C',
+    color: theme.colors.accent,
     fontSize: 18,
     fontWeight: '900',
   },
   resumoItem: {
     borderRadius: 14,
-    backgroundColor: 'rgba(0,0,0,0.16)',
+    backgroundColor: modoClaro ? 'rgba(16,50,33,0.04)' : 'rgba(0,0,0,0.16)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.05)',
+    borderColor: theme.colors.cardBorder,
     paddingHorizontal: 14,
     paddingVertical: 12,
     marginTop: 10,
   },
   resumoText: {
-    color: '#EAFEF0',
+    color: theme.colors.text,
     fontSize: 13,
     fontWeight: '700',
     marginTop: 4,
   },
   historyCard: {
     borderRadius: 18,
-    backgroundColor: 'rgba(5, 38, 33, 0.86)',
+    backgroundColor: modoClaro ? 'rgba(31,174,75,0.06)' : 'rgba(5, 38, 33, 0.86)',
     borderWidth: 1,
-    borderColor: 'rgba(122,244,108,0.16)',
+    borderColor: theme.colors.cardBorder,
     padding: 12,
     marginBottom: 14,
   },
@@ -935,12 +968,12 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   historyTitle: {
-    color: '#F4FFF4',
+    color: theme.colors.text,
     fontSize: 16,
     fontWeight: '900',
   },
   historyDate: {
-    color: '#AFC2B8',
+    color: theme.colors.textSoft,
     fontSize: 12,
     fontWeight: '700',
     marginTop: 2,
@@ -949,9 +982,9 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: 'rgba(122,244,108,0.10)',
+    backgroundColor: modoClaro ? 'rgba(31,174,75,0.08)' : 'rgba(122,244,108,0.10)',
     borderWidth: 1,
-    borderColor: 'rgba(122,244,108,0.20)',
+    borderColor: theme.colors.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -962,16 +995,16 @@ const styles = StyleSheet.create({
     gap: 6,
     height: 42,
     borderRadius: 12,
-    backgroundColor: '#7AF46C',
+    backgroundColor: theme.colors.accent,
     marginTop: 10,
-    shadowColor: '#7AF46C',
+    shadowColor: theme.colors.accent,
     shadowOpacity: 0.18,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
     elevation: 4,
   },
   convertButtonText: {
-    color: '#103221',
+    color: theme.colors.buttonText,
     fontSize: 13,
     fontWeight: '900',
   },
@@ -983,15 +1016,61 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 12,
-    backgroundColor: 'rgba(122,244,108,0.08)',
+    backgroundColor: modoClaro ? 'rgba(31,174,75,0.08)' : 'rgba(122,244,108,0.08)',
     borderWidth: 1,
-    borderColor: 'rgba(122,244,108,0.20)',
+    borderColor: theme.colors.cardBorder,
   },
   convertedBadgeText: {
-    color: '#7AF46C',
+    color: theme.colors.accent,
     fontSize: 13,
     fontWeight: '700',
   },
+  successToast: {
+    position: 'absolute',
+    top: 14,
+    left: 16,
+    right: 16,
+    minHeight: 76,
+    borderRadius: 22,
+    backgroundColor: theme.colors.accent,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.35)',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    zIndex: 9999,
+    elevation: 9999,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+  },
+  successToastIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(16,50,33,0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  successToastTextWrap: {
+    flex: 1,
+  },
+  successToastTitle: {
+    color: theme.colors.buttonText,
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  successToastSubtitle: {
+    color: theme.colors.buttonText,
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 2,
+    opacity: 0.85,
+  },
+
   bottomNav: {
     position: 'absolute',
     left: 18,
@@ -999,7 +1078,7 @@ const styles = StyleSheet.create({
     bottom: 14,
     height: 68,
     borderRadius: 24,
-    backgroundColor: 'rgba(10, 38, 28, 0.98)',
+    backgroundColor: theme.colors.card,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
@@ -1018,18 +1097,18 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#6EE86A',
+    backgroundColor: theme.colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: -6,
   },
   navText: {
-    color: '#C7D6CE',
+    color: theme.colors.textSoft,
     fontSize: 10,
     marginTop: 2,
   },
   navTextActive: {
-    color: '#7AF46C',
+    color: theme.colors.accent,
     fontSize: 10,
     fontWeight: '800',
     marginTop: 2,
@@ -1048,7 +1127,7 @@ menuAreaFechar: {
 menuContainer: {
   width: '68%',
   height: '100%',
-  backgroundColor: '#06452F',
+  backgroundColor: theme.colors.card,
   paddingTop: 36,
   paddingHorizontal: 18,
   paddingBottom: 28,
@@ -1084,13 +1163,13 @@ menuUserInfo: {
 },
 
 menuNome: {
-  color: '#FFFFFF',
+  color: theme.colors.text,
   fontSize: 15,
   fontWeight: '900',
 },
 
 menuEmail: {
-  color: '#B8C6BE',
+  color: theme.colors.textSoft,
   fontSize: 11,
   fontWeight: '600',
   marginTop: 2,
@@ -1107,7 +1186,7 @@ menuItem: {
 },
 
 menuItemText: {
-  color: '#DCEBDD',
+  color: theme.colors.textSoft,
   fontSize: 15,
   fontWeight: '700',
   marginLeft: 12,
@@ -1129,4 +1208,5 @@ menuSairText: {
   fontWeight: '800',
   marginLeft: 10,
 },
-});
+  });
+}

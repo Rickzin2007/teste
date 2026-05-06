@@ -1,55 +1,57 @@
-import { useState } from 'react';
+import { Feather } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import { router } from "expo-router";
+import { useState } from "react";
 import {
-  View,
-  Text,
-  StyleSheet,
+  Alert,
   Image,
   SafeAreaView,
-  TouchableOpacity,
-  StatusBar,
   ScrollView,
-  Alert,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
-import { Feather } from '@expo/vector-icons';
-import CustomInput from '../../components/ui/CustomInput';
-import PrimaryButton from '../../components/ui/PrimaryButton';
-import { apiFetch } from '../../services/api';
-import { theme } from '../../constants/theme';
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import CustomInput from "../../components/ui/CustomInput";
+import PrimaryButton from "../../components/ui/PrimaryButton";
+import { useAppTheme } from "../../contexts/ThemeContext";
+import { apiFetch } from "../../services/api";
 
 export default function RecuperarSenha() {
-  const [email, setEmail] = useState('');
+  const { theme, modoClaro } = useAppTheme();
+  const styles = criarStyles(theme, modoClaro);
+  const [email, setEmail] = useState("");
   const [carregando, setCarregando] = useState(false);
 
   async function enviarRecuperacao() {
     if (carregando) return;
 
     if (!email.trim()) {
-      Alert.alert('Digite seu email.');
+      Alert.alert("Digite seu email.");
       return;
     }
 
     try {
       setCarregando(true);
 
-      const resposta = await apiFetch('/recuperar-senha', {
-        method: 'POST',
+      const resposta = await apiFetch("/recuperar-senha", {
+        method: "POST",
         body: JSON.stringify({
           email: email.trim(),
         }),
       });
 
-      Alert.alert(resposta?.msg || 'Se o e-mail existir, um link foi enviado.');
-      router.replace('/(auth)/login');
+      Alert.alert(resposta?.msg || "Se o e-mail existir, um link foi enviado.");
+      router.replace("/(auth)/login");
     } catch (error: any) {
-      console.log('ERRO RECUPERAR SENHA:', error);
+      console.log("ERRO RECUPERAR SENHA:", error);
 
       Alert.alert(
         error?.data?.detail ||
           error?.data?.message ||
           error?.message ||
-          'Erro ao recuperar senha.'
+          "Erro ao recuperar senha.",
       );
     } finally {
       setCarregando(false);
@@ -69,14 +71,21 @@ export default function RecuperarSenha() {
         style={styles.container}
       >
         <ScrollView contentContainerStyle={styles.scrollContent}>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-            <Feather name="arrow-left" size={22} color={theme.colors.accentStrong} />
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => router.back()}
+          >
+            <Feather
+              name="arrow-left"
+              size={22}
+              color={theme.colors.accentStrong}
+            />
             <Text style={styles.backText}>Voltar</Text>
           </TouchableOpacity>
 
           <View style={styles.topArea}>
             <Image
-              source={require('../../assets/images/logo.png')}
+              source={require("../../assets/images/logo.png")}
               style={styles.logo}
               resizeMode="contain"
             />
@@ -108,12 +117,14 @@ export default function RecuperarSenha() {
           </View>
 
           <PrimaryButton
-            title={carregando ? 'Enviando...' : 'Enviar recuperação'}
+            title={carregando ? "Enviando..." : "Enviar recuperação"}
             onPress={enviarRecuperacao}
           />
 
-          <TouchableOpacity onPress={() => router.replace('/(auth)/login')}>
-            <Text style={styles.loginLink}>Lembrou a senha? Voltar ao login</Text>
+          <TouchableOpacity onPress={() => router.replace("/(auth)/login")}>
+            <Text style={styles.loginLink}>
+              Lembrou a senha? Voltar ao login
+            </Text>
           </TouchableOpacity>
         </ScrollView>
       </LinearGradient>
@@ -121,35 +132,39 @@ export default function RecuperarSenha() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1 },
+function criarStyles(theme: any, modoClaro: boolean) {
+  return StyleSheet.create({
+  safe: {
+  flex: 1,
+  backgroundColor: theme.colors.backgroundBottom,
+},
   container: { flex: 1 },
 
   scrollContent: {
     flexGrow: 1,
-    justifyContent: 'center',
+    justifyContent: "center",
     paddingHorizontal: 20,
     paddingVertical: 30,
   },
 
   backButton: {
-    position: 'absolute',
+    position: "absolute",
     top: 25,
     left: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     zIndex: 10,
   },
 
   backText: {
     color: theme.colors.accentStrong,
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: "800",
     marginLeft: 6,
   },
 
   topArea: {
-    alignItems: 'center',
+    alignItems: "center",
     marginBottom: 24,
   },
 
@@ -161,7 +176,7 @@ const styles = StyleSheet.create({
 
   brandText: {
     fontSize: 30,
-    fontWeight: '900',
+    fontWeight: "900",
   },
 
   brandWhite: { color: theme.colors.brandWhite },
@@ -171,7 +186,9 @@ const styles = StyleSheet.create({
     width: 140,
     height: 5,
     borderRadius: 999,
-    backgroundColor: 'rgba(90,255,120,0.25)',
+    backgroundColor: modoClaro
+  ? "rgba(31,174,75,0.18)"
+  : "rgba(90,255,120,0.25)",
     marginTop: 6,
   },
 
@@ -187,7 +204,7 @@ const styles = StyleSheet.create({
   title: {
     color: theme.colors.text,
     fontSize: 30,
-    fontWeight: '900',
+    fontWeight: "900",
   },
 
   titleUnderline: {
@@ -209,8 +226,9 @@ const styles = StyleSheet.create({
   loginLink: {
     color: theme.colors.accentStrong,
     fontSize: 13,
-    fontWeight: '800',
-    textAlign: 'center',
+    fontWeight: "800",
+    textAlign: "center",
     marginTop: 18,
   },
-});
+  });
+}
